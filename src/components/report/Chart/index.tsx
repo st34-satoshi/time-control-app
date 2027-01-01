@@ -3,7 +3,7 @@ import { ActivityIndicator, View, Text } from 'react-native';
 import { styles } from './index.styles';
 import { CategoryManager } from '@domain/Category';
 import { formatTimeRange } from '@domain/Report/Chart/TimeRecordFormatter';
-import { getCalendarPeriod } from '@domain/Report/Chart/CalendarPeriod';
+import { getCalendarPeriod, getYearStart } from '@domain/Report/Chart/CalendarPeriod';
 import { timeRecordService } from '@services/firestore/timeRecordService';
 import { useFocusedLoad } from '../useFocusedLoad';
 import { PeriodType, PeriodSelector } from './PeriodSelector';
@@ -69,7 +69,8 @@ export const Chart = ({ userId }: { userId: string }) => {
     <View style={styles.container}>
       <PeriodSelector selectedPeriod={period} setSelectedPeriod={next => {
         if (next !== period) {
-          setSelected(new Date());
+          const today = new Date();
+          setSelected(next === 'year' ? getYearStart(today) : today);
           setPeriod(next);
         }
       }} />

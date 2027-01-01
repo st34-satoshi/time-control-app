@@ -1,7 +1,7 @@
 import type { ChartDataProps } from '..';
 import { useMemo } from 'react';
 import { View, Text, ScrollView, RefreshControl } from 'react-native';
-import { CalendarPeriod, getCalendarPeriod, summarizeCalendarPeriod } from '@domain/Report/Chart/CalendarPeriod';
+import { CalendarPeriod, getCalendarPeriod, canStartYear, summarizeCalendarPeriod } from '@domain/Report/Chart/CalendarPeriod';
 import { EmptyData } from '../common/EmptyData';
 import { PieChart } from '../common/PieChart';
 import { PeriodPicker } from './PeriodPicker';
@@ -28,14 +28,20 @@ export const CalendarData = ({
   const year = `${start.getFullYear()}年`;
   const month = `${start.getMonth() + 1}月`;
   const hours = totalSeconds / 3600;
+  const lastMonth = new Date(end.getFullYear(), end.getMonth() - 1, 1);
+  const range = `${year}${month}〜${lastMonth.getFullYear()}年${lastMonth.getMonth() + 1}月`;
+  const canSelect = (date: Date) => canStartYear(date, dateRange.minDate, now);
+  const canGoBack = yearly ? canSelect(previous) : start > dateRange.minDate || start > now;
+  const canGoForward = yearly ? canSelect(end) : end <= dateRange.maxDate || end <= now;
 
   return (
     <>
       <PeriodPicker
-        title={yearly ? year : year + month}
-        range={`${yearly ? '1月〜12月' : year + month} (${days}日間)`}
-        onPrevious={(start > dateRange.minDate || start > now) ? () => setSelected(previous) : undefined}
-        onNext={(end <= dateRange.maxDate || end <= now) ? () => setSelected(end) : undefined}
+        title={yearly ? range : year + month}
+        range={yearly ? `開始年月を変更 ▾ (${days}日間)` : `${year}${month} (${days}日間)`}
+        yearPicker={yearly ? { start, canSelect, onSelect: setSelected } : undefined}
+        onPrevious={canGoBack ? () => setSelected(previous) : undefined}
+        onNext={canGoForward ? () => setSelected(end) : undefined}
       />
       <ScrollView
         contentContainerStyle={styles.contentContainer}
