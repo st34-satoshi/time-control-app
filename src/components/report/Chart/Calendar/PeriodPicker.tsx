@@ -1,36 +1,84 @@
+import { useState } from 'react';
 import { View, TouchableOpacity, Text } from 'react-native';
 import { styles } from './PeriodPicker.styles';
 
 interface PeriodPickerProps {
   title: string;
   range: string;
+  yearPicker?: {
+    start: Date;
+    canSelect: (date: Date) => boolean;
+    onSelect: (date: Date) => void;
+  };
   onPrevious?: () => void;
   onNext?: () => void;
 }
 
-export const PeriodPicker = ({ title, range, onPrevious, onNext }: PeriodPickerProps) => (
-  <View style={styles.periodSelectorContainer}>
-    <View style={styles.periodSelectorRow}>
-      <TouchableOpacity
-        accessibilityLabel="前の期間"
-        style={[styles.arrowButton, !onPrevious && styles.disabled]}
-        disabled={!onPrevious}
-        onPress={onPrevious}
-      >
-        <Text style={styles.arrowText}>◀</Text>
-      </TouchableOpacity>
-      <View style={styles.periodSelector}>
-        <Text style={styles.periodSelectorText}>📅 {title}</Text>
-        <Text style={styles.periodRangeText}>{range}</Text>
+export const PeriodPicker = ({ title, range, yearPicker, onPrevious, onNext }: PeriodPickerProps) => {
+  const [year, setYear] = useState<number | null>(null);
+  const open = !!yearPicker && year !== null;
+  // 年を移動するだけでは取得せず、月を選んだ時点で表示期間を確定する。
+  let previous = onPrevious;
+  let next = onNext;
+  if (open) {
+    previous = yearPicker.canSelect(new Date(year - 1, 11, 1)) ? () => setYear(year - 1) : undefined;
+    next = yearPicker.canSelect(new Date(year + 1, 0, 1)) ? () => setYear(year + 1) : undefined;
+  }
+
+  return (
+    <View style={styles.periodSelectorContainer}>
+      <View style={styles.periodSelectorRow}>
+        <TouchableOpacity
+          accessibilityLabel={open ? '開始年を1年前に変更' : '前の期間'}
+          style={[styles.arrowButton, !previous && styles.disabled]}
+          disabled={!previous}
+          onPress={previous}
+        >
+          <Text style={styles.arrowText}>◀</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          disabled={!yearPicker}
+          accessibilityRole={yearPicker ? 'button' : undefined}
+          accessibilityState={yearPicker ? { expanded: open } : undefined}
+          style={styles.periodSelector}
+          onPress={yearPicker ? () => setYear(open ? null : yearPicker.start.getFullYear()) : undefined}
+        >
+          <Text style={styles.periodSelectorText}>{open ? `開始年　${year}年` : `📅 ${title}`}</Text>
+          <Text style={styles.periodRangeText}>{open ? '閉じる ▴' : range}</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          accessibilityLabel={open ? '開始年を1年後に変更' : '次の期間'}
+          style={[styles.arrowButton, !next && styles.disabled]}
+          disabled={!next}
+          onPress={next}
+        >
+          <Text style={styles.arrowText}>▶</Text>
+        </TouchableOpacity>
       </View>
-      <TouchableOpacity
-        accessibilityLabel="次の期間"
-        style={[styles.arrowButton, !onNext && styles.disabled]}
-        disabled={!onNext}
-        onPress={onNext}
-      >
-        <Text style={styles.arrowText}>▶</Text>
-      </TouchableOpacity>
+      {open && (
+        <View style={styles.months}>
+          {Array.from({ length: 12 }, (_, month) => {
+            const date = new Date(year, month, 1);
+            const disabled = !yearPicker.canSelect(date);
+            const selected = date.getTime() === yearPicker.start.getTime();
+            return (
+              <TouchableOpacity
+                key={month}
+                accessibilityRole="button"
+                accessibilityState={{ selected, disabled }}
+                disabled={disabled}
+                style={[styles.monthButton, disabled && styles.disabled]}
+                onPress={() => {
+                  setYear(null);
+                  if (!selected) yearPicker.onSelect(date);
+                }}
+              >
+                <Text style={[styles.monthLabel, selected && styles.selected]}>{month + 1}月</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      )}
     </View>
-  </View>
-);
+  );
+};

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
-import { getCalendarPeriod, summarizeCalendarPeriod } from '../src/domain/Report/Chart/CalendarPeriod.ts';
+import { canStartYear, getCalendarPeriod, getYearStart, summarizeCalendarPeriod } from '../src/domain/Report/Chart/CalendarPeriod.ts';
 
 test('年は元日から翌年元日までで、うるう年の2月29日を含む', () => {
-  const period = getCalendarPeriod(new Date(2024, 1, 29), 'year');
+  const period = getCalendarPeriod(getYearStart(new Date(2024, 1, 29)), 'year');
   assert.deepEqual(period.start, new Date(2024, 0, 1));
   assert.deepEqual(period.previous, new Date(2023, 0, 1));
   assert.deepEqual(period.end, new Date(2025, 0, 1));
@@ -13,6 +13,37 @@ test('年は元日から翌年元日までで、うるう年の2月29日を含�
   const next = getCalendarPeriod(period.end, 'year');
   assert.equal(next.days, 365);
   assert.equal(next.totalSeconds, 8760 * 3600);
+});
+
+test('4月始まりは翌年3月末までを含み、前年・翌年も4月から始まる', () => {
+  const start = new Date(2023, 3, 1);
+  const period = getCalendarPeriod(start, 'year');
+  assert.deepEqual(period.start, new Date(2023, 3, 1));
+  assert.deepEqual(period.end, new Date(2024, 3, 1));
+  assert.equal(period.days, 366);
+  assert.deepEqual(period.previous, new Date(2022, 3, 1));
+  assert.equal(getCalendarPeriod(period.end, 'year').days, 365);
+  assert.deepEqual(getCalendarPeriod(period.end, 'year').previous, start);
+});
+
+test('指定した年月から12か月後の月初で区切る', () => {
+  for (let month = 0; month < 12; month++) {
+    const { start, end } = getCalendarPeriod(new Date(2026, month, 15), 'year');
+    assert.deepEqual(start, new Date(2026, month, 1));
+    assert.deepEqual(end, new Date(2027, month, 1));
+  }
+});
+
+test('最初の記録月から今月まで、途中の空白月も選べる', () => {
+  const first = new Date(2025, 9, 31);
+  const today = new Date(2027, 0, 1);
+  const allowed = (year, month) => canStartYear(new Date(year, month - 1, 1), first, today);
+  assert.equal(allowed(2025, 9), false);
+  assert.equal(allowed(2025, 10), true);
+  assert.equal(allowed(2026, 4), true);
+  assert.equal(allowed(2027, 1), true);
+  assert.equal(allowed(2027, 2), false);
+  assert.equal(canStartYear(new Date(2025, 9, 1), first, first), true);
 });
 
 test('月末から前月に移動しても短い月を飛ばさない', () => {

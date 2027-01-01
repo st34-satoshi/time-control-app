@@ -2,9 +2,19 @@ import type { TimeSlot } from '@app-types/TimeRecord';
 
 export type CalendarPeriod = 'month' | 'year';
 
+export function getYearStart(date: Date) {
+  return new Date(date.getFullYear(), 0, 1);
+}
+
+// 最初の記録が月の途中でも、その月の1日から選択できる。
+export function canStartYear(start: Date, first: Date, today: Date) {
+  const month = new Date(start.getFullYear(), start.getMonth(), 1);
+  return month >= new Date(first.getFullYear(), first.getMonth(), 1) && month <= today;
+}
+
 export function getCalendarPeriod(date: Date, period: CalendarPeriod) {
   const year = date.getFullYear();
-  const month = period === 'year' ? 0 : date.getMonth();
+  const month = date.getMonth();
   const months = period === 'year' ? 12 : 1;
   const start = new Date(year, month, 1);
   const end = new Date(year, month + months, 1);
