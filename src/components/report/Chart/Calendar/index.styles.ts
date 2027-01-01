@@ -2,60 +2,47 @@ import { StyleSheet } from 'react-native';
 
 export const styles = StyleSheet.create({
   contentContainer: {
-    padding: 16,
+    padding: 10,
     paddingBottom: 32,
   },
-  summaryCard: {
+  card: {
     backgroundColor: '#ffffff',
-    borderRadius: 12,
-    padding: 20,
-    marginBottom: 20,
+    borderRadius: 16,
+    paddingBottom: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  breakdown: { paddingHorizontal: 14, marginTop: 16 },
+  summary: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 3.84,
-    elevation: 5,
+    gap: 8,
+    marginTop: 6,
+    marginBottom: 12,
   },
-  summaryTitle: {
-    textAlign: 'center',
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#374151',
-    marginBottom: 8,
-  },
-  summaryDuration: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#1f2937',
-  },
-  summaryTotalTime: {
-    fontSize: 16,
+  label: {
+    fontSize: 13,
     fontWeight: '500',
-    color: '#6b7280',
-    marginTop: 8,
+    color: '#4b5563',
   },
-  chartContainer: {
-    backgroundColor: '#ffffff',
-    borderRadius: 12,
-    paddingVertical: 16,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 3.84,
-    elevation: 5,
+  duration: {
+    fontSize: 25,
+    fontWeight: '700',
+    color: '#111827',
   },
-  chartTitle: {
-    fontSize: 18,
+  percentage: {
+    fontSize: 14,
     fontWeight: '600',
-    color: '#374151',
-    marginBottom: 16,
-    textAlign: 'center',
+    color: '#1d4ed8',
+    backgroundColor: '#eff6ff',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    overflow: 'hidden',
   },
 });

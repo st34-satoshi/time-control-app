@@ -5,6 +5,7 @@ import { styles } from './PeriodPicker.styles';
 interface PeriodPickerProps {
   title: string;
   range: string;
+  onPickDate?: () => void;
   yearPicker?: {
     start: Date;
     canSelect: (date: Date) => boolean;
@@ -14,8 +15,9 @@ interface PeriodPickerProps {
   onNext?: () => void;
 }
 
-export const PeriodPicker = ({ title, range, yearPicker, onPrevious, onNext }: PeriodPickerProps) => {
+export const PeriodPicker = ({ title, range, onPickDate, yearPicker, onPrevious, onNext }: PeriodPickerProps) => {
   const [year, setYear] = useState<number | null>(null);
+  const interactive = !!yearPicker || !!onPickDate;
   const open = !!yearPicker && year !== null;
   // 年を移動するだけでは取得せず、月を選んだ時点で表示期間を確定する。
   let previous = onPrevious;
@@ -34,17 +36,21 @@ export const PeriodPicker = ({ title, range, yearPicker, onPrevious, onNext }: P
           disabled={!previous}
           onPress={previous}
         >
-          <Text style={styles.arrowText}>◀</Text>
+          <Text style={styles.arrowText}>‹</Text>
         </TouchableOpacity>
         <TouchableOpacity
-          disabled={!yearPicker}
-          accessibilityRole={yearPicker ? 'button' : undefined}
+          disabled={!interactive}
+          accessibilityRole={interactive ? 'button' : undefined}
+          accessibilityHint={yearPicker && !open ? '開始年月を変更' : undefined}
           accessibilityState={yearPicker ? { expanded: open } : undefined}
           style={styles.periodSelector}
-          onPress={yearPicker ? () => setYear(open ? null : yearPicker.start.getFullYear()) : undefined}
+          onPress={yearPicker ? () => setYear(open ? null : yearPicker.start.getFullYear()) : onPickDate}
         >
-          <Text style={styles.periodSelectorText}>{open ? `開始年　${year}年` : `📅 ${title}`}</Text>
-          <Text style={styles.periodRangeText}>{open ? '閉じる ▴' : range}</Text>
+          <Text style={styles.periodSelectorText}>
+            {open ? `開始年　${year}年` : title}
+            {interactive && <Text style={styles.indicator}>{open ? ' ▴' : ' ▾'}</Text>}
+          </Text>
+          <Text style={styles.periodRangeText}>{open ? '閉じる' : range}</Text>
         </TouchableOpacity>
         <TouchableOpacity
           accessibilityLabel={open ? '開始年を1年後に変更' : '次の期間'}
@@ -52,7 +58,7 @@ export const PeriodPicker = ({ title, range, yearPicker, onPrevious, onNext }: P
           disabled={!next}
           onPress={next}
         >
-          <Text style={styles.arrowText}>▶</Text>
+          <Text style={styles.arrowText}>›</Text>
         </TouchableOpacity>
       </View>
       {open && (

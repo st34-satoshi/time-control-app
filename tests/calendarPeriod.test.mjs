@@ -3,6 +3,23 @@ import { registerHooks } from 'node:module';
 import test from 'node:test';
 import { canStartYear, getCalendarPeriod, getYearStart, summarizeCalendarPeriod } from '../src/domain/Report/Chart/CalendarPeriod.ts';
 
+test('日別と週別は選択日の翌日を終端とし、年をまたいで移動できる', () => {
+  const selected = new Date(2027, 0, 1, 16, 30);
+  const day = getCalendarPeriod(selected, 'day');
+  assert.deepEqual(day.start, new Date(2027, 0, 1));
+  assert.deepEqual(day.end, new Date(2027, 0, 2));
+  assert.deepEqual(day.previous, new Date(2026, 11, 31));
+  assert.deepEqual(day.next, day.end);
+  assert.equal(day.days, 1);
+  const week = getCalendarPeriod(selected, 'week');
+  assert.deepEqual(week.start, new Date(2026, 11, 26));
+  assert.deepEqual(week.end, day.end);
+  assert.deepEqual(week.previous, new Date(2026, 11, 25));
+  assert.deepEqual(week.next, new Date(2027, 0, 8));
+  assert.equal(week.days, 7);
+  assert.equal(week.totalSeconds, 168 * 3600);
+});
+
 test('年は元日から翌年元日までで、うるう年の2月29日を含む', () => {
   const period = getCalendarPeriod(getYearStart(new Date(2024, 1, 29)), 'year');
   assert.deepEqual(period.start, new Date(2024, 0, 1));

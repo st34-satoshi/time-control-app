@@ -17,7 +17,7 @@ interface PieChartProps {
   size?: number;
 }
 
-export const PieChart = ({ data, size = 200 }: PieChartProps) => {
+export const PieChart = ({ data, size = 216 }: PieChartProps) => {
   if (data.length === 0) {
     return (
       <View style={styles.container}>
@@ -26,7 +26,7 @@ export const PieChart = ({ data, size = 200 }: PieChartProps) => {
     );
   }
 
-  const radius = size / 2 - 20;
+  const radius = size / 2 - 1;
   const centerX = size / 2;
   const centerY = size / 2;
 
@@ -55,7 +55,7 @@ export const PieChart = ({ data, size = 200 }: PieChartProps) => {
 
   // ラベルの位置を計算（アイコン用）
   const getIconPosition = (angle: number) => {
-    const iconRadius = radius * 0.5;
+    const iconRadius = radius * 0.63;
     const position = polarToCartesian(centerX, centerY, iconRadius, angle);
     return position;
   };
@@ -72,6 +72,12 @@ export const PieChart = ({ data, size = 200 }: PieChartProps) => {
             const midAngle = startAngle + (endAngle - startAngle) / 2;
             const iconPosition = data.length === 1 ? { x: centerX, y: centerY } : getIconPosition(midAngle);
             
+            const labelColor = item.categoryId === 'unrecorded' ? '#4b5563' : '#ffffff';
+            const nameLimit = item.percentage < 13 ? 3 : 5;
+            const name = Array.from(item.categoryName);
+            const label = item.percentage < 8 ? '' : name.length > nameLimit
+              ? name.slice(0, nameLimit).join('') + '…'
+              : item.categoryName;
             currentAngle = endAngle;
 
             return (
@@ -90,14 +96,25 @@ export const PieChart = ({ data, size = 200 }: PieChartProps) => {
                 {item.percentage > 3 && (
                   <SvgText
                     x={iconPosition.x}
-                    y={iconPosition.y + 4}
-                    fontSize="16"
-                    fill={item.categoryId === 'unrecorded' ? '#4b5563' : '#ffffff'}
+                    y={iconPosition.y + (label ? -3 : 4)}
+                    fontSize={14}
+                    fill={labelColor}
                     textAnchor="middle"
                     fontWeight="bold"
                   >
                     {item.icon}
-                    {item.percentage >= 8 ? (item.categoryName.length > 6 ? item.categoryName.substring(0, 6) + '...' : item.categoryName) : ''}
+                  </SvgText>
+                )}
+                {label !== '' && (
+                  <SvgText
+                    x={iconPosition.x}
+                    y={iconPosition.y + 12}
+                    fontSize={12}
+                    fill={labelColor}
+                    textAnchor="middle"
+                    fontWeight="bold"
+                  >
+                    {label}
                   </SvgText>
                 )}
               </G>

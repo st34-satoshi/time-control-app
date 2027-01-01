@@ -1,63 +1,10 @@
 import { StyleSheet } from 'react-native';
 
 export const styles = StyleSheet.create({
-  clockContainer: {
-    backgroundColor: 'white',
-    borderRadius: 16,
-    padding: 20,
-    marginBottom: 20,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 3.84,
-    elevation: 5,
-  },
-  clockTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#1f2937',
-    marginBottom: 20,
-    textAlign: 'center',
-  },
+  clockContainer: { paddingHorizontal: 14 },
   pieChartContainer: {
     alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 20,
-  },
-  pieChart: {
-    width: 200,
-    height: 200,
-    borderRadius: 100,
-    position: 'relative',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: '#e5e7eb',
-  },
-  timeSegment: {
-    position: 'absolute',
-    width: 15,
-    height: 15,
-    borderRadius: 7.5,
-    top: 2,
-    left: 92.5,
-  },
-  centerInfo: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  centerTime: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#1f2937',
-  },
-  centerLabel: {
-    fontSize: 12,
-    color: '#6b7280',
-    marginTop: 4,
+    marginBottom: 12,
   },
   timeList: {
     maxHeight: 200,

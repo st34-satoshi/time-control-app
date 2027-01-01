@@ -1,6 +1,6 @@
 import type { TimeSlot } from '@app-types/TimeRecord';
 
-export type CalendarPeriod = 'month' | 'year';
+export type CalendarPeriod = 'day' | 'week' | 'month' | 'year';
 
 export function getYearStart(date: Date) {
   return new Date(date.getFullYear(), 0, 1);
@@ -15,6 +15,17 @@ export function canStartYear(start: Date, first: Date, today: Date) {
 export function getCalendarPeriod(date: Date, period: CalendarPeriod) {
   const year = date.getFullYear();
   const month = date.getMonth();
+  if (period === 'day' || period === 'week') {
+    // 日・週は選択日を最終日として扱う。
+    const days = period === 'week' ? 7 : 1;
+    const day = date.getDate();
+    const start = new Date(year, month, day - days + 1);
+    const end = new Date(year, month, day + 1);
+    const previous = new Date(year, month, day - days);
+    const next = new Date(year, month, day + days);
+    const totalSeconds = (end.getTime() - start.getTime()) / 1000;
+    return { start, end, previous, next, totalSeconds, days };
+  }
   const months = period === 'year' ? 12 : 1;
   const start = new Date(year, month, 1);
   const end = new Date(year, month + months, 1);
@@ -22,7 +33,7 @@ export function getCalendarPeriod(date: Date, period: CalendarPeriod) {
   const totalSeconds = (end.getTime() - start.getTime()) / 1000;
   // 夏時間で1日が24時間にならない地域でも暦上の日数を表示する。
   const days = (Date.UTC(year, month + months, 1) - Date.UTC(year, month, 1)) / 86400000;
-  return { start, end, previous, totalSeconds, days };
+  return { start, end, previous, next: end, totalSeconds, days };
 }
 
 export function summarizeCalendarPeriod(slots: TimeSlot[], totalSeconds: number) {

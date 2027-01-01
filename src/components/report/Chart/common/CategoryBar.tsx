@@ -11,17 +11,17 @@ type CategoryData = {
 
 interface CategoryBarProps {
   categoryData: CategoryData[];
+  totalDayTime: number;
 }
 
-export const CategoryBar = ({ categoryData }: CategoryBarProps) => {
+export const CategoryBar = ({ categoryData, totalDayTime }: CategoryBarProps) => {
   const getTotalDurationSeconds = () => {
     return categoryData.reduce((total, record) => total + record.totalDurationSeconds, 0);
   };
-  const totalDayTime = 24 * 3600; // 24時間を秒で表現
   const totalRecordedTimeSeconds = getTotalDurationSeconds();
   const unrecordedTime = Math.max(0, totalDayTime - totalRecordedTimeSeconds);
   
-  // 記録された時間の割合（24時間全体に対する）
+  // 記録された時間の割合（1日全体に対する）
   const recordedPercentage = (category: CategoryData) => {
     return totalDayTime > 0 ? (category.totalDurationSeconds / totalDayTime) * 100 : 0;
   };
