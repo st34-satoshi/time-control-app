@@ -6,9 +6,10 @@ import { TimeSlot } from '@app-types/TimeRecord';
 
 interface ClockChartProps {
   formattedTimeRecords: TimeSlot[];
+  unrecordedSeconds: number;
 }
 
-export const ClockChart = ({ formattedTimeRecords }: ClockChartProps) => {
+export const ClockChart = ({ formattedTimeRecords, unrecordedSeconds }: ClockChartProps) => {
 
   const formatDurationMinutes = (minutes: number) => {
     const hours = Math.floor(minutes / 60);
@@ -21,13 +22,13 @@ export const ClockChart = ({ formattedTimeRecords }: ClockChartProps) => {
 
   // 時間レコードをSegment形式に変換
   const convertToSegments = (timeSlots: TimeSlot[]) => {
-    return timeSlots.map((slot, index) => {
+    return timeSlots.map(slot => {
       const startTime = slot.startTime;
       const endTime = slot.endTime;
       
       const startHour = startTime.getHours();
       const startMinute = startTime.getMinutes();
-      const endHour = endTime.getHours();
+      const endHour = endTime.toDateString() !== startTime.toDateString() ? 24 : endTime.getHours();
       const endMinute = endTime.getMinutes();
       
       const categoryName = slot.category?.label || 'Unknown';
@@ -44,17 +45,12 @@ export const ClockChart = ({ formattedTimeRecords }: ClockChartProps) => {
 
   const segments = convertToSegments(formattedTimeRecords);
 
-  // 記録された時間スロットを取得
-  const totalRecordedMinutes = formattedTimeRecords.reduce((total, slot) => total + slot.durationMinutes, 0);
-
   return (
     <View style={styles.clockContainer}>
-      <Text style={styles.clockTitle}>24時間の生活時間</Text>
-      
       {/* SVG円グラフ */}
       <View style={styles.pieChartContainer}>
         <TimePie
-          size={240}
+          size={216}
           startAt="00:00"
           segments={segments}
         />
@@ -98,7 +94,7 @@ export const ClockChart = ({ formattedTimeRecords }: ClockChartProps) => {
               </View>
             </View>
             <Text style={styles.timeDuration}>
-              {formatDurationMinutes(24 * 60 - totalRecordedMinutes)}
+              {formatDurationMinutes(unrecordedSeconds / 60)}
             </Text>
           </View>
         )}

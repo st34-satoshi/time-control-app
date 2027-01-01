@@ -2,11 +2,8 @@ import { StyleSheet } from 'react-native';
 
 export const styles = StyleSheet.create({
   periodSelectorContainer: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: 'white',
-    borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
+    paddingHorizontal: 4,
+    paddingTop: 10,
   },
   periodSelectorRow: {
     flexDirection: 'row',
@@ -16,41 +13,31 @@ export const styles = StyleSheet.create({
   arrowButton: {
     width: 44,
     height: 44,
-    borderRadius: 22,
-    backgroundColor: '#f3f4f6',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
   },
   months: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 },
   monthButton: { width: '33.33%', minHeight: 44, justifyContent: 'center' },
   monthLabel: { textAlign: 'center', color: '#374151', fontSize: 14 },
   selected: { color: '#2563eb', fontWeight: '700' },
   disabled: { opacity: 0.35 },
-  arrowText: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#6b7280',
-  },
+  arrowText: { fontSize: 30, lineHeight: 34, color: '#2563eb' },
+  indicator: { color: '#2563eb', fontSize: 14 },
   periodSelector: {
-    backgroundColor: '#f3f4f6',
-    borderRadius: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 4,
+    minHeight: 44,
+    justifyContent: 'center',
     alignItems: 'center',
     flex: 1,
-    marginHorizontal: 8,
   },
   periodSelectorText: {
     textAlign: 'center',
     fontSize: 16,
-    fontWeight: '500',
-    color: '#374151',
+    fontWeight: '600',
+    color: '#1f2937',
   },
   periodRangeText: {
     fontSize: 12,
     color: '#6b7280',
-    marginTop: 2,
+    marginTop: 3,
   },
 });

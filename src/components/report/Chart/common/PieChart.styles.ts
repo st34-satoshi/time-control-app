@@ -4,16 +4,19 @@ export const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 16,
+  },
+  legend: {
+    width: '100%',
+    marginTop: 16,
+    paddingTop: 12,
+    paddingHorizontal: 6,
+    borderTopWidth: 1,
+    borderTopColor: '#e5e7eb',
   },
   emptyText: {
     fontSize: 16,
     color: '#6b7280',
     textAlign: 'center',
-  },
-  legend: {
-    marginTop: 20,
-    width: '100%',
   },
   legendItem: {
     flexDirection: 'row',

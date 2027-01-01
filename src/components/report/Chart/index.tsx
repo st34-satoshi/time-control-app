@@ -7,8 +7,6 @@ import { getCalendarPeriod, getYearStart } from '@domain/Report/Chart/CalendarPe
 import { timeRecordService } from '@services/firestore/timeRecordService';
 import { useFocusedLoad } from '../useFocusedLoad';
 import { PeriodType, PeriodSelector } from './PeriodSelector';
-import { DailyData } from './Daily';
-import { WeeklyData } from './Weekly';
 import { CalendarData } from './Calendar';
 
 export interface ChartDataProps {
@@ -23,15 +21,8 @@ export interface ChartDataProps {
 export const Chart = ({ userId }: { userId: string }) => {
   const [period, setPeriod] = useState<PeriodType>('day');
   const [selected, setSelected] = useState(() => new Date());
-  const { start, end } = useMemo(() => {
-    if (period === 'month' || period === 'year') return getCalendarPeriod(selected, period);
-    const start = new Date(selected);
-    start.setHours(0, 0, 0, 0);
-    const end = new Date(start);
-    end.setDate(end.getDate() + 1);
-    if (period === 'week') start.setDate(start.getDate() - 6);
-    return { start, end };
-  }, [period, selected]);
+  const calendar = useMemo(() => getCalendarPeriod(selected, period), [selected, period]);
+  const { start, end } = calendar;
 
   const metadata = useFocusedLoad(useCallback(() => Promise.all([
     CategoryManager.create(userId),
@@ -60,9 +51,7 @@ export const Chart = ({ userId }: { userId: string }) => {
       dateRange, selected, setSelected, slots,
       refreshing: metadata.refreshing || records.refreshing, handleRefresh,
     };
-    if (period === 'day') return <DailyData {...props} />;
-    if (period === 'week') return <WeeklyData {...props} />;
-    return <CalendarData {...props} period={period} />;
+    return <CalendarData {...props} period={period} calendar={calendar} />;
   };
 
   return (
