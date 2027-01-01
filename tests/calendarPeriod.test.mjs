@@ -69,6 +69,12 @@ test('年をまたぐ記録は対象年の分だけを加算し、重複と境�
       record(nextJan, nextJan + 60),
     ], { getAllCategories: () => [] }, start, end);
     assert.deepEqual(slots.map(s => s.durationMinutes), [1, 2, 1]);
+
+    const simultaneous = formatTimeRange([
+      { ...record(jan, jan + 60), task: '古い登録', timestamp: { seconds: 1 } },
+      { ...record(jan, jan + 120), task: '新しい登録', timestamp: { seconds: 2 } },
+    ], { getAllCategories: () => [] }, start, end);
+    assert.deepEqual(simultaneous.map(s => s.task), ['新しい登録']);
   } finally {
     hooks.deregister();
   }

@@ -4,13 +4,17 @@ import {
   getDocs, 
   query, 
   orderBy,
+  limit,
+  startAfter,
+  where,
+  type QueryDocumentSnapshot,
   Timestamp,
   doc,
   deleteDoc,
   updateDoc
 } from 'firebase/firestore';
 import { db } from '@root/firebase';
-import { TimeRecordDataForSave, TimeRecordFormData, TimeRecordDataForGet } from '../../types/TimeRecord';
+import type { TimeRecordDataForSave, TimeRecordFormData, TimeRecordDataForGet } from '../../types/TimeRecord';
 
 export class timeRecordService {
   private static collection = 'timeRecords';
@@ -30,7 +34,7 @@ export class timeRecordService {
         updatedAt: new Date(),
       };
 
-      const userCollection = collection(db, this.collection, userId, 'records');
+      const userCollection = this.records(userId);
       const docRef = await addDoc(userCollection, {
         ...timeRecord,
         timestamp: Timestamp.fromDate(new Date())
@@ -42,23 +46,50 @@ export class timeRecordService {
     }
   }
 
-  // 時間記録を取得
-  static async getTimeRecords(userId: string): Promise<TimeRecordDataForGet[]> {
-    try {
-      const userCollection = collection(db, this.collection, userId, 'records');
-      const q = query(
-        userCollection,
-        orderBy('timestamp', 'desc')
-      );
-      const querySnapshot = await getDocs(q);
-      return querySnapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      })) as TimeRecordDataForGet[];
-    } catch (error) {
-      console.error('Error getting time records:', error);
-      throw new Error('時間記録の取得に失敗しました');
-    }
+  private static records(userId: string) {
+    return collection(db, this.collection, userId, 'records');
+  }
+
+  static async getPage(userId: string, cursor?: QueryDocumentSnapshot) {
+    const pageSize = 30;
+    const snapshot = await getDocs(query(
+      this.records(userId),
+      orderBy('startTime', 'desc'),
+      ...(cursor ? [startAfter(cursor)] : []),
+      limit(pageSize)
+    ));
+    return {
+      records: snapshot.docs.map(toRecord),
+      cursor: snapshot.size === pageSize ? snapshot.docs[pageSize - 1] : undefined,
+    };
+  }
+
+  static async getInRange(userId: string, start: Date, end: Date) {
+    // 期間の前から続く記録も含める。境界で接するだけの記録は除く。
+    const snapshot = await getDocs(query(
+      this.records(userId),
+      where('endTime', '>', start),
+      where('startTime', '<', end),
+      orderBy('endTime'),
+      orderBy('startTime')
+    ));
+    return snapshot.docs.map(toRecord);
+  }
+
+  static async getDateRange(userId: string) {
+    const records = this.records(userId);
+    const [first, last] = await Promise.all([
+      getDocs(query(records, orderBy('startTime'), limit(1))),
+      getDocs(query(records, orderBy('endTime', 'desc'), limit(1))),
+    ]);
+    const today = new Date();
+    const minDate: Date = first.docs[0]?.get('startTime').toDate()
+      ?? new Date(today.getFullYear() - 1, today.getMonth(), today.getDate());
+    const maxDate: Date = last.docs[0]?.get('endTime').toDate()
+      ?? new Date(today.getFullYear() + 1, today.getMonth(), today.getDate());
+    minDate.setHours(0, 0, 0, 0);
+    maxDate.setHours(23, 59, 59, 999);
+    return { minDate, maxDate };
   }
 
   // 時間記録を更新
@@ -66,7 +97,7 @@ export class timeRecordService {
     try {
       const duration = Math.floor((data.endTime.getTime() - data.startTime.getTime()) / 1000);
       
-      const userCollection = collection(db, this.collection, userId, 'records');
+      const userCollection = this.records(userId);
       const docRef = doc(userCollection, id);
       
       await updateDoc(docRef, {
@@ -86,7 +117,7 @@ export class timeRecordService {
   // 時間記録を削除
   static async deleteTimeRecord(id: string, userId: string): Promise<void> {
     try {
-      const userCollection = collection(db, this.collection, userId, 'records');
+      const userCollection = this.records(userId);
       const docRef = doc(userCollection, id);
       await deleteDoc(docRef);
     } catch (error) {
@@ -95,4 +126,8 @@ export class timeRecordService {
     }
   }
 
-} 
+}
+
+function toRecord(doc: QueryDocumentSnapshot) {
+  return { ...doc.data(), id: doc.id } as TimeRecordDataForGet;
+}

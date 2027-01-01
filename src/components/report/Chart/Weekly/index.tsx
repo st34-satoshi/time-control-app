@@ -1,10 +1,7 @@
+import type { ChartDataProps } from '..';
 import { useState } from "react";
 import { View, Text, ScrollView, RefreshControl } from "react-native";
-import { TimeSlot } from '@root/src/types/TimeRecord';
-import { FormatTimeRecords } from '@domain/Report/Chart/TimeRecordFormatter';
 import { useEffect } from "react";
-import { TimeRecordDataForGet } from '@root/src/types/TimeRecord';
-import { CategoryManager } from '@domain/Category';
 import { WeekPicker } from '@components/report/Chart/Weekly/WeekPicker';
 import { EmptyData } from '@components/report/Chart/common/EmptyData';
 import { PieChart, PieChartData } from '@root/src/components/report/Chart/common/PieChart';
@@ -19,25 +16,10 @@ export type CategoryData = {
   color: string;
 };
 
-interface WeeklyDataProps {
-  dateRange: {
-    minDate: Date;
-    maxDate: Date;
-  };
-  refreshing: boolean;
-  handleRefresh: () => void;
-  timeRecords: TimeRecordDataForGet[];
-  onRefresh: () => void;
-  categoryManager: CategoryManager;
-}
-
-export const WeeklyData = (
-  { dateRange, 
-  refreshing, handleRefresh, 
-  timeRecords, onRefresh, categoryManager
-  }: WeeklyDataProps) => {
-  const [formattedTimeRecords, setFormattedTimeRecords] = useState<TimeSlot[]>([]); // 時間の重複などをなくして指定した期間のデータにしたレコード
-  const [selectedWeekEndDate, setSelectedWeekEndDate] = useState(() => new Date());
+export const WeeklyData = ({
+  dateRange, refreshing, handleRefresh, slots: formattedTimeRecords,
+  selected: selectedWeekEndDate, setSelected: setSelectedWeekEndDate,
+}: ChartDataProps) => {
   const [showWeekPicker, setShowWeekPicker] = useState(false);
   const [categoryData, setCategoryData] = useState<CategoryData[]>([]); // formattedTimeRecordsからカテゴリ別のデータを作成
 
@@ -47,7 +29,6 @@ export const WeeklyData = (
     newDate.setDate(newDate.getDate() - 7);
     if (newDate >= dateRange.minDate) {
       setSelectedWeekEndDate(newDate);
-      onRefresh();
     }
   };
 
@@ -57,29 +38,12 @@ export const WeeklyData = (
     newDate.setDate(newDate.getDate() + 7);
     if (newDate <= dateRange.maxDate) {
       setSelectedWeekEndDate(newDate);
-      onRefresh();
     }
   };
 
-  // 週の終了日が変更されたときの処理
-  const onWeekEndDateChange = (selectedDate: Date) => {
-    setSelectedWeekEndDate(selectedDate);
-    onRefresh();
-  };
-
-  useEffect(() => {
-    const startDay = new Date(selectedWeekEndDate);
-    startDay.setDate(startDay.getDate() - 6);
-    startDay.setHours(0, 0, 0, 0);
-    const endDay = new Date(selectedWeekEndDate);
-    endDay.setHours(23, 59, 59, 999);
-    const formattedRecords = FormatTimeRecords(timeRecords, categoryManager, startDay, endDay);
-    setFormattedTimeRecords(formattedRecords);
-  }, [timeRecords, selectedWeekEndDate, categoryManager]);
-
   // カテゴリ別の集計データを計算
   useEffect(() => {
-    if (formattedTimeRecords.length > 0 && categoryManager) {
+    if (formattedTimeRecords.length > 0) {
       const categoryMap = new Map<string, { totalDurationSeconds: number; categoryName: string; icon: string; color: string }>();
       
       formattedTimeRecords.forEach(record => {
@@ -118,7 +82,7 @@ export const WeeklyData = (
     } else {
       setCategoryData([]);
     }
-  }, [formattedTimeRecords, categoryManager]);
+  }, [formattedTimeRecords]);
 
   const getTotalDurationMinutes = () => {
     return formattedTimeRecords.reduce((total, record) => total + record.durationMinutes, 0);
@@ -170,7 +134,7 @@ export const WeeklyData = (
           setShowWeekPicker={setShowWeekPicker}
           selectedWeekEndDate={selectedWeekEndDate}
           showWeekPicker={showWeekPicker}
-          onWeekEndDateChange={onWeekEndDateChange}
+          onWeekEndDateChange={setSelectedWeekEndDate}
           dateRange={dateRange}
         />
         <EmptyData />
@@ -186,7 +150,7 @@ export const WeeklyData = (
         setShowWeekPicker={setShowWeekPicker}
         selectedWeekEndDate={selectedWeekEndDate}
         showWeekPicker={showWeekPicker}
-        onWeekEndDateChange={onWeekEndDateChange}
+        onWeekEndDateChange={setSelectedWeekEndDate}
         dateRange={dateRange}
       />
       <ScrollView
