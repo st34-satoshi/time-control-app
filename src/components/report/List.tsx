@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { View, Text, FlatList, RefreshControl, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { TimeRecordDataForGet } from '../../types/TimeRecord';
 import { styles } from '@root/src/components/report/List.styles';
 import { CategoryManager } from '@domain/Category';
+import { useFocusEffect } from '@react-navigation/native';
+import { timeRecordService } from '@services/firestore/timeRecordService';
 import EditRecordModal from './EditRecordModal';
 
 type FirestoreTimestamp = {
@@ -11,30 +13,62 @@ type FirestoreTimestamp = {
   type?: string;
 };
 
-interface ListProps {
-  timeRecords: TimeRecordDataForGet[];
-  categoryManager: CategoryManager | null;
-  onRefresh: () => void;
-  userId: string;
-  isLoading: boolean;
-}
+type Page = Awaited<ReturnType<typeof timeRecordService.getPage>>;
 
-const ReportList = (props: ListProps) => {
-  const { timeRecords, categoryManager, onRefresh, userId, isLoading = false } = props;
-  const [refreshing, setRefreshing] = useState(false);
+const ReportList = ({ userId }: { userId: string }) => {
+  const [page, setPage] = useState<Page>({ records: [], cursor: undefined });
+  const [categoryManager, setCategoryManager] = useState<CategoryManager | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [failed, setFailed] = useState<'refresh' | 'more' | null>(null);
+  const request = useRef(0);
+  const busy = useRef(false);
+  const timeRecords = page.records;
   const [selectedRecord, setSelectedRecord] = useState<TimeRecordDataForGet | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
 
-  const handleRefresh = async () => {
-    setRefreshing(true);
+  const load = useCallback(async (cursor?: Page['cursor']) => {
+    if (cursor && busy.current) return;
+    busy.current = true;
+    const id = ++request.current;
+    setIsLoading(!cursor);
+    setLoadingMore(!!cursor);
+    setFailed(null);
     try {
-      onRefresh();
-    } catch (err) {
-      console.error('Error refreshing time records:', err);
+      const [next, manager] = await Promise.all([
+        timeRecordService.getPage(userId, cursor),
+        cursor ? null : CategoryManager.create(userId),
+      ]);
+      if (id !== request.current) return;
+      if (manager) setCategoryManager(manager);
+      setPage(previous => {
+        if (!cursor) return next;
+        const ids = new Set(previous.records.map(record => record.id));
+        return {
+          records: [...previous.records, ...next.records.filter(record => !ids.has(record.id))],
+          cursor: next.cursor,
+        };
+      });
+    } catch (error) {
+      if (id === request.current) {
+        console.error('Error loading records:', error);
+        setFailed(cursor ? 'more' : 'refresh');
+      }
     } finally {
-      setRefreshing(false);
+      if (id === request.current) {
+        busy.current = false;
+        setIsLoading(false);
+        setLoadingMore(false);
+      }
     }
-  };
+  }, [userId]);
+
+  useFocusEffect(useCallback(() => {
+    load();
+    return () => { request.current++; };
+  }, [load]));
+
+  const onRefresh = () => load();
 
   const formatDateTime = (date: FirestoreTimestamp) => {
     const d = new Date(date.seconds * 1000);
@@ -113,6 +147,10 @@ const ReportList = (props: ListProps) => {
     );
   }
 
+  if (failed === 'refresh') {
+    return <Text accessibilityRole="button" onPress={onRefresh}>取得に失敗しました。タップして再試行</Text>;
+  }
+
   if (timeRecords.length === 0) {
     return (
       <FlatList
@@ -123,8 +161,8 @@ const ReportList = (props: ListProps) => {
         contentContainerStyle={styles.emptyContainer}
         refreshControl={
           <RefreshControl
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
+            refreshing={isLoading}
+            onRefresh={onRefresh}
             colors={['#2563eb']}
             tintColor="#2563eb"
           />
@@ -143,13 +181,18 @@ const ReportList = (props: ListProps) => {
     <>
       <FlatList
         data={timeRecords}
+        onEndReached={() => { if (page.cursor && !failed) load(page.cursor); }}
+        onEndReachedThreshold={0.5}
+        ListFooterComponent={failed === 'more' ? (
+          <Text accessibilityRole="button" onPress={() => load(page.cursor)}>取得に失敗しました。タップして再試行</Text>
+        ) : loadingMore ? <ActivityIndicator /> : undefined}
         renderItem={renderTimeRecord}
         keyExtractor={(item) => item.id || item.startTime.toString()}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.listContainer}
         refreshControl={
           <RefreshControl
-            refreshing={refreshing}
+            refreshing={isLoading}
             onRefresh={onRefresh}
             colors={['#2563eb']}
             tintColor="#2563eb"

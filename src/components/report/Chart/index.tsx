@@ -1,116 +1,79 @@
-import React, { useState, useMemo } from 'react';
-import { View, Text } from 'react-native';
-import { TimeRecordDataForGet } from '../../../types/TimeRecord';
-import { styles } from '@root/src/components/report/Chart/index.styles';
+import React, { useCallback, useMemo, useState } from 'react';
+import { ActivityIndicator, View, Text } from 'react-native';
+import { styles } from './index.styles';
 import { CategoryManager } from '@domain/Category';
-import { PeriodType, PeriodSelector } from '@components/report/Chart/PeriodSelector';
-import { DailyData } from '@root/src/components/report/Chart/Daily';
-import { WeeklyData } from '@root/src/components/report/Chart/Weekly';
-import { CalendarData } from '@root/src/components/report/Chart/Calendar';
+import { formatTimeRange } from '@domain/Report/Chart/TimeRecordFormatter';
+import { getCalendarPeriod } from '@domain/Report/Chart/CalendarPeriod';
+import { timeRecordService } from '@services/firestore/timeRecordService';
+import { useFocusedLoad } from '../useFocusedLoad';
+import { PeriodType, PeriodSelector } from './PeriodSelector';
+import { DailyData } from './Daily';
+import { WeeklyData } from './Weekly';
+import { CalendarData } from './Calendar';
 
-interface ChartProps {
-  timeRecords: TimeRecordDataForGet[];
-  categoryManager: CategoryManager | null;
-  onRefresh: () => void;
+export interface ChartDataProps {
+  dateRange: { minDate: Date; maxDate: Date };
+  selected: Date;
+  setSelected: (date: Date) => void;
+  slots: ReturnType<typeof formatTimeRange>;
+  refreshing: boolean;
+  handleRefresh: () => void;
 }
 
-export const Chart = (props: ChartProps) => {
-  const { timeRecords, categoryManager, onRefresh } = props;
-  const [refreshing, setRefreshing] = useState(false);
-  const [selectedPeriod, setSelectedPeriod] = useState<PeriodType>('day'); // 期間選択の状態
+export const Chart = ({ userId }: { userId: string }) => {
+  const [period, setPeriod] = useState<PeriodType>('day');
+  const [selected, setSelected] = useState(() => new Date());
+  const { start, end } = useMemo(() => {
+    if (period === 'month' || period === 'year') return getCalendarPeriod(selected, period);
+    const start = new Date(selected);
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(start);
+    end.setDate(end.getDate() + 1);
+    if (period === 'week') start.setDate(start.getDate() - 6);
+    return { start, end };
+  }, [period, selected]);
 
-  // timeRecordsから日付の範囲を計算（メモ化）
-  const dateRange = useMemo(() => {
-    if (timeRecords.length === 0) {
-      // データがない場合は今日を基準にした範囲を返す
-      const today = new Date();
-      const minDate = new Date(today.getFullYear() - 1, today.getMonth(), today.getDate());
-      minDate.setHours(0, 0, 0, 0);
-      const maxDate = new Date(today.getFullYear() + 1, today.getMonth(), today.getDate());
-      maxDate.setHours(23, 59, 59, 999);
-      return {
-        minDate,
-        maxDate
-      };
-    }
+  const metadata = useFocusedLoad(useCallback(() => Promise.all([
+    CategoryManager.create(userId),
+    timeRecordService.getDateRange(userId),
+  ]), [userId]));
+  const records = useFocusedLoad(useCallback(
+    () => timeRecordService.getInRange(userId, start, end), [userId, start, end]
+  ));
 
-    let minTime = Number.MAX_SAFE_INTEGER;
-    let maxTime = Number.MIN_SAFE_INTEGER;
+  const slots = useMemo(() => metadata.data && records.data
+    ? formatTimeRange(records.data, metadata.data[0], start, end)
+    : undefined, [metadata.data, records.data, start, end]);
 
-    timeRecords.forEach(record => {
-      const startTime = record.startTime.seconds * 1000;
-      const endTime = record.endTime.seconds * 1000;
-      
-      minTime = Math.min(minTime, startTime);
-      maxTime = Math.max(maxTime, endTime);
-    });
-
-    const minDate = new Date(minTime);
-    minDate.setHours(0, 0, 0, 0);
-    const maxDate = new Date(maxTime);
-    maxDate.setHours(23, 59, 59, 999);
-
-    return {
-      minDate,
-      maxDate
-    };
-  }, [timeRecords]);
-
-  const handleRefresh = async () => {
-    setRefreshing(true);
-    try {
-      onRefresh();
-    } catch (err) {
-      console.error('Error refreshing time records:', err);
-    } finally {
-      setRefreshing(false);
-    }
+  const handleRefresh = () => {
+    metadata.refresh();
+    records.refresh();
   };
 
-  if (categoryManager === null) {
-    return (
-      <View style={styles.container}>
-        <Text>データの取得に失敗しました。しばらく経ってから再度お試しください。</Text>
-      </View>
-    );
-  }
+  const renderData = () => {
+    if (metadata.failed || records.failed) {
+      return <Text accessibilityRole="button" onPress={handleRefresh}>取得に失敗しました。タップして再試行</Text>;
+    }
+    if (!metadata.data || !slots) return <ActivityIndicator />;
+    const [, dateRange] = metadata.data;
+    const props = {
+      dateRange, selected, setSelected, slots,
+      refreshing: metadata.refreshing || records.refreshing, handleRefresh,
+    };
+    if (period === 'day') return <DailyData {...props} />;
+    if (period === 'week') return <WeeklyData {...props} />;
+    return <CalendarData {...props} period={period} />;
+  };
 
   return (
     <View style={styles.container}>
-      <PeriodSelector 
-        selectedPeriod={selectedPeriod} 
-        setSelectedPeriod={setSelectedPeriod} 
-      />
-      {selectedPeriod === 'week' ? (
-        <WeeklyData 
-          dateRange={dateRange}
-          refreshing={refreshing}
-          handleRefresh={handleRefresh}
-          timeRecords={timeRecords}
-          onRefresh={onRefresh}
-          categoryManager={categoryManager}
-        />
-      ) : selectedPeriod === 'month' || selectedPeriod === 'year' ? (
-        <CalendarData
-          key={selectedPeriod}
-          period={selectedPeriod}
-          dateRange={dateRange}
-          refreshing={refreshing}
-          handleRefresh={handleRefresh}
-          timeRecords={timeRecords}
-          onRefresh={onRefresh}
-          categoryManager={categoryManager}
-        />
-      ) : (
-        <DailyData 
-          dateRange={dateRange}
-          refreshing={refreshing}
-          handleRefresh={handleRefresh}
-          timeRecords={timeRecords}
-          onRefresh={onRefresh}
-          categoryManager={categoryManager}
-        />
-      )}
+      <PeriodSelector selectedPeriod={period} setSelectedPeriod={next => {
+        if (next !== period) {
+          setSelected(new Date());
+          setPeriod(next);
+        }
+      }} />
+      {renderData()}
     </View>
   );
 };

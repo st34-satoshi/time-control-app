@@ -23,6 +23,7 @@ export interface TimeRecordDataForSave extends TimeRecordData {
 // 取得用のインターフェース
 export interface TimeRecordDataForGet extends TimeRecordData {
   id: string;
+  timestamp?: FirestoreTimestamp;
   startTime: FirestoreTimestamp;
   endTime: FirestoreTimestamp;
   createdAt: FirestoreTimestamp;
