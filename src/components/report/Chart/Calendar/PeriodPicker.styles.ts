@@ -1,14 +1,14 @@
 import { StyleSheet } from 'react-native';
 
 export const styles = StyleSheet.create({
-  monthSelectorContainer: {
+  periodSelectorContainer: {
     paddingHorizontal: 16,
     paddingVertical: 12,
     backgroundColor: 'white',
     borderBottomWidth: 1,
     borderBottomColor: '#e5e7eb',
   },
-  monthSelectorRow: {
+  periodSelectorRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -23,12 +23,13 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#e5e7eb',
   },
+  disabled: { opacity: 0.35 },
   arrowText: {
     fontSize: 18,
     fontWeight: '600',
     color: '#6b7280',
   },
-  monthSelector: {
+  periodSelector: {
     backgroundColor: '#f3f4f6',
     borderRadius: 8,
     paddingVertical: 12,
@@ -37,12 +38,12 @@ export const styles = StyleSheet.create({
     flex: 1,
     marginHorizontal: 8,
   },
-  monthSelectorText: {
+  periodSelectorText: {
     fontSize: 16,
     fontWeight: '500',
     color: '#374151',
   },
-  monthRangeText: {
+  periodRangeText: {
     fontSize: 12,
     color: '#6b7280',
     marginTop: 2,

@@ -18,7 +18,9 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
   },
   periodButton: {
-    paddingHorizontal: 16,
+    flex: 1,
+    maxWidth: 96,
+    alignItems: 'center',
     paddingVertical: 8,
     borderRadius: 20,
     marginHorizontal: 4,

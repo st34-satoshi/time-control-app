@@ -21,6 +21,7 @@ export const styles = StyleSheet.create({
     elevation: 5,
   },
   summaryTitle: {
+    textAlign: 'center',
     fontSize: 16,
     fontWeight: '600',
     color: '#374151',
@@ -40,8 +41,7 @@ export const styles = StyleSheet.create({
   chartContainer: {
     backgroundColor: '#ffffff',
     borderRadius: 12,
-    padding: 16,
-    marginBottom: 116,
+    paddingVertical: 16,
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
