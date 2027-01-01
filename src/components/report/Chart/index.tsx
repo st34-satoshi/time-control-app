@@ -6,7 +6,7 @@ import { CategoryManager } from '@domain/Category';
 import { PeriodType, PeriodSelector } from '@components/report/Chart/PeriodSelector';
 import { DailyData } from '@root/src/components/report/Chart/Daily';
 import { WeeklyData } from '@root/src/components/report/Chart/Weekly';
-import { MonthlyData } from '@root/src/components/report/Chart/Monthly';
+import { CalendarData } from '@root/src/components/report/Chart/Calendar';
 
 interface ChartProps {
   timeRecords: TimeRecordDataForGet[];
@@ -90,8 +90,10 @@ export const Chart = (props: ChartProps) => {
           onRefresh={onRefresh}
           categoryManager={categoryManager}
         />
-      ) : selectedPeriod === 'month' ? (
-        <MonthlyData 
+      ) : selectedPeriod === 'month' || selectedPeriod === 'year' ? (
+        <CalendarData
+          key={selectedPeriod}
+          period={selectedPeriod}
           dateRange={dateRange}
           refreshing={refreshing}
           handleRefresh={handleRefresh}

@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text } from 'react-native';
-import Svg, { G, Path, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, G, Path, Text as SvgText } from 'react-native-svg';
 import { styles } from './PieChart.styles';
 
 export type PieChartData = {
@@ -66,30 +66,33 @@ export const PieChart = ({ data, size = 200 }: PieChartProps) => {
     <View style={styles.container}>
       <Svg width={size} height={size}>
         <G>
-          {data.map((item, index) => {
+          {data.map(item => {
             const startAngle = currentAngle;
             const endAngle = currentAngle + (item.percentage * 360 / 100);
-            const path = createPath(startAngle, endAngle);
             const midAngle = startAngle + (endAngle - startAngle) / 2;
-            const iconPosition = getIconPosition(midAngle);
+            const iconPosition = data.length === 1 ? { x: centerX, y: centerY } : getIconPosition(midAngle);
             
             currentAngle = endAngle;
 
             return (
               <G key={item.categoryId}>
-                <Path
-                  d={path}
-                  fill={item.color}
-                  stroke="#ffffff"
-                  strokeWidth={2}
-                />
+                {data.length === 1 ? (
+                  <Circle cx={centerX} cy={centerY} r={radius} fill={item.color} />
+                ) : (
+                  <Path
+                    d={createPath(startAngle, endAngle)}
+                    fill={item.color}
+                    stroke="#ffffff"
+                    strokeWidth={2}
+                  />
+                )}
                 {/* カテゴリ表示 */}
                 {item.percentage > 3 && (
                   <SvgText
                     x={iconPosition.x}
                     y={iconPosition.y + 4}
                     fontSize="16"
-                    fill="#ffffff"
+                    fill={item.categoryId === 'unrecorded' ? '#4b5563' : '#ffffff'}
                     textAnchor="middle"
                     fontWeight="bold"
                   >

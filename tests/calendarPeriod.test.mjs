@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+import test from 'node:test';
+import { getCalendarPeriod, summarizeCalendarPeriod } from '../src/domain/Report/Chart/CalendarPeriod.ts';
+
+test('年は元日から翌年元日までで、うるう年の2月29日を含む', () => {
+  const period = getCalendarPeriod(new Date(2024, 1, 29), 'year');
+  assert.deepEqual(period.start, new Date(2024, 0, 1));
+  assert.deepEqual(period.previous, new Date(2023, 0, 1));
+  assert.deepEqual(period.end, new Date(2025, 0, 1));
+  assert.equal(period.days, 366);
+  assert.equal(period.totalSeconds, 8784 * 3600);
+  const next = getCalendarPeriod(period.end, 'year');
+  assert.equal(next.days, 365);
+  assert.equal(next.totalSeconds, 8760 * 3600);
+});
+
+test('月末から前月に移動しても短い月を飛ばさない', () => {
+  const march = getCalendarPeriod(new Date(2024, 2, 31), 'month');
+  const february = getCalendarPeriod(march.previous, 'month');
+  assert.equal(february.days, 29);
+  assert.deepEqual(february.end, march.start);
+  assert.deepEqual(getCalendarPeriod(new Date(2024, 11, 31), 'month').end, new Date(2025, 0, 1));
+});
+
+function slot(id, start, end) {
+  return { category: { id, label: id }, startTime: new Date(start * 1000), endTime: new Date(end * 1000) };
+}
+
+test('カテゴリごとに合算して降順に並べ、記録なしを含む年全体を分母にする', () => {
+  const total = 8760 * 3600;
+  const { data, recordedSeconds } = summarizeCalendarPeriod([
+    slot('A', 0, 60), slot('B', 60, 180), slot('A', total - 120, total),
+  ], total);
+  assert.equal(recordedSeconds, 300);
+  assert.deepEqual(data.map(d => [d.categoryId, d.totalDurationSeconds]), [
+    ['A', 180], ['B', 120], ['unrecorded', total - 300],
+  ]);
+  assert.equal(data[0].percentage, 180 / total * 100);
+});
+
+test('記録がない年と、1カテゴリが100%の年を区別する', () => {
+  const total = 8760 * 3600;
+  assert.equal(summarizeCalendarPeriod([], total).recordedSeconds, 0);
+  const { data } = summarizeCalendarPeriod([slot('A', 0, total)], total);
+  assert.equal(data.length, 1);
+  assert.equal(data[0].percentage, 100);
+});
+
+test('年をまたぐ記録は対象年の分だけを加算し、重複と境界上の0秒を除く', async () => {
+  // Node では Metro のパス別名が使えないため、テスト中だけ解決する。
+  const hooks = registerHooks({
+    resolve(name, context, next) {
+      const category = new URL('../src/types/Category.ts', import.meta.url);
+      return next(name === '@app-types/Category' ? category.href : name, context);
+    },
+  });
+  try {
+    const { formatTimeRange } = await import('../src/domain/Report/Chart/TimeRecordFormatter.ts');
+    const { start, end } = getCalendarPeriod(new Date(2024, 0, 1), 'year');
+    const jan = start.getTime() / 1000;
+    const nextJan = end.getTime() / 1000;
+    const record = (from, to) => ({ startTime: { seconds: from }, endTime: { seconds: to } });
+    const slots = formatTimeRange([
+      record(nextJan - 60, nextJan + 60),
+      record(jan - 60, jan),
+      record(jan - 60, jan + 60),
+      record(jan + 30, jan + 180),
+      record(nextJan, nextJan + 60),
+    ], { getAllCategories: () => [] }, start, end);
+    assert.deepEqual(slots.map(s => s.durationMinutes), [1, 2, 1]);
+  } finally {
+    hooks.deregister();
+  }
+});

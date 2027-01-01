@@ -1,7 +1,14 @@
 import { View, Text, TouchableOpacity } from 'react-native';
 import { styles } from '@root/src/components/report/Chart/PeriodSelector.styles';
 
-export type PeriodType = 'day' | 'week' | 'month';
+const periods = [
+  { value: 'day', label: '1日' },
+  { value: 'week', label: '1週間' },
+  { value: 'month', label: '1ヶ月' },
+  { value: 'year', label: '1年' },
+] as const;
+
+export type PeriodType = typeof periods[number]['value'];
 
 interface PeriodSelectorProps {
   selectedPeriod: PeriodType;
@@ -12,48 +19,19 @@ export const PeriodSelector = ({ selectedPeriod, setSelectedPeriod }: PeriodSele
   return (
     <View style={styles.periodSelectorContainer}>
       <View style={styles.periodSelectorRow}>
-        <TouchableOpacity
-          style={[
-            styles.periodButton,
-            selectedPeriod === 'day' && styles.periodButtonActive
-          ]}
-          onPress={() => setSelectedPeriod('day')}
-        >
-          <Text style={[
-            styles.periodButtonText,
-            selectedPeriod === 'day' && styles.periodButtonTextActive
-          ]}>
-            1日
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[
-            styles.periodButton,
-            selectedPeriod === 'week' && styles.periodButtonActive
-          ]}
-          onPress={() => setSelectedPeriod('week')}
-        >
-          <Text style={[
-            styles.periodButtonText,
-            selectedPeriod === 'week' && styles.periodButtonTextActive
-          ]}>
-            1週間
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[
-            styles.periodButton,
-            selectedPeriod === 'month' && styles.periodButtonActive
-          ]}
-          onPress={() => setSelectedPeriod('month')}
-        >
-          <Text style={[
-            styles.periodButtonText,
-            selectedPeriod === 'month' && styles.periodButtonTextActive
-          ]}>
-            1ヶ月
-          </Text>
-        </TouchableOpacity>
+        {periods.map(({ value, label }) => (
+          <TouchableOpacity
+            key={value}
+            accessibilityRole="button"
+            accessibilityState={{ selected: selectedPeriod === value }}
+            style={[styles.periodButton, selectedPeriod === value && styles.periodButtonActive]}
+            onPress={() => setSelectedPeriod(value)}
+          >
+            <Text style={[styles.periodButtonText, selectedPeriod === value && styles.periodButtonTextActive]}>
+              {label}
+            </Text>
+          </TouchableOpacity>
+        ))}
       </View>
     </View>
   );
